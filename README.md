@@ -1,35 +1,44 @@
-# streambot
+# streamdash
 
-Bot Twitch + dashboard web pour suivre en direct la progression d'un run
-(morts, boss, étapes de l'histoire, succès Steam, timer) sans avoir à taper
-de commandes manuellement — le streamer pilote tout depuis le dashboard, les
-viewers consultent l'état via des commandes chat.
+Dashboard + bot Twitch pour suivre en direct la progression de tes jeux
+**Steam** en stream (morts, boss, étapes de l'histoire, succès, timer) et
+tenir une feuille de route de ton stream (carrière, jeux prévus, historique
+des runs terminés) — sans taper de commandes à la main. Le streamer pilote
+tout depuis le dashboard ; les commandes chat sont réparties clairement entre
+ce que le broadcaster/les mods peuvent modifier et ce que les viewers peuvent
+simplement consulter (voir [Commandes chat](#commandes-chat)).
 
 Construit avec [twitchio](https://github.com/PythonistaGuild/TwitchIO) et
 [Flask](https://flask.palletsprojects.com/).
 
 ## Fonctionnalités
 
-- **Bot Twitch** : commandes chat pour afficher/modifier la progression, le
-  compteur de morts, le timer, la carrière du streamer et l'historique des
-  runs terminés.
+- **Suivi de progression orienté Steam** : import direct de ta bibliothèque
+  Steam pour générer une fiche par jeu avec ses succès pré-remplis (noms et
+  descriptions traduits en français quand disponible, état de déverrouillage
+  réel) — plus besoin de tout retaper à la main.
+- **Feuille de route du stream** : carrière (stats globales), roadmap (jeux
+  prévus) et legacy (historique des runs terminés), consultables par les
+  viewers en chat et éditables depuis le dashboard.
 - **Dashboard web** : panel pour piloter tout ça en direct pendant le stream
   (compteur de morts, objectifs, étapes de progression, succès Steam,
   carrière, roadmap, legacy), protégé par HTTP Basic Auth, avec
   auto-actualisation pour rester synchronisé avec les commandes tapées dans
   le chat.
+- **Bot Twitch** : commandes chat réparties entre lecture seule (tous les
+  viewers) et modification (broadcaster/mods uniquement) — détail ci-dessous.
 - **Fiches de jeu génériques** : chaque jeu suivi est un fichier JSON dans
   `data/games/` avec un mapping nom-de-catégorie-Twitch → fichier. Le schéma
   est le même pour tous les jeux (compteurs, checklist de succès, liste
   d'étapes, sous-objectifs) — aucun code spécifique à écrire pour ajouter un
-  nouveau jeu.
-- **Import Steam** : génère automatiquement une fiche pour un jeu de ta
-  bibliothèque Steam, avec ses succès pré-remplis (noms/descriptions
-  traduits en français quand disponible, état de déverrouillage réel).
+  nouveau jeu, importé de Steam ou non.
 
 ## Commandes chat
 
-Viewers (lecture seule) :
+Séparation stricte entre ce que n'importe quel viewer peut consulter et ce
+que seuls le broadcaster et les mods peuvent modifier.
+
+**Viewers (lecture seule)**
 
 | Commande | Effet |
 |---|---|
@@ -43,7 +52,7 @@ Viewers (lecture seule) :
 | `!legacy` | Historique des runs terminés |
 | `!roadmap` | Jeux prévus |
 
-Mod/broadcaster uniquement :
+**Broadcaster / mods uniquement**
 
 | Commande | Effet |
 |---|---|
