@@ -1,0 +1,32 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+
+# Tests
+.pytest_cache/
+
+# Logs
+logs/
+
+# Fichiers générés pour OBS / état runtime (changent en continu, pas de valeur historique)
+timer.txt
+timer_state.txt
+death_count.txt
+death_count_state.json
+
+# Verrous inter-processus
+*.lock
+
+# Données personnelles de progression (morts, succès débloqués, historique de
+# runs, stats de carrière) — propres à un streamer donné, pas au projet.
+# game_mapping.json reste suivi : ce n'est qu'une structure nom->fichier.
+data/games/*.json
+data/career.json
+data/legacy.json
+data/roadmap.json

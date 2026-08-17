@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stream Dashboard — Andarriell</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #03050b;
+      --surface:  #060914;
+      --card:     #0b1020;
+      --border:   #18233f;
+      --purple:   #35d9ff;
+      --purple-light: #7be8ff;
+      --violet:   #8a5cff;
+      --red:      #ff5d8f;
+      --red-light: #ff85ac;
+      --gold:     #ffb347;
+      --green:    #70f0c7;
+      --text:     #eef5ff;
+      --muted:    #7e8dad;
+      --dim:      #1c2740;
+    }
+
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 60% 40% at 15% 0%, rgba(53,217,255,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 85% 100%, rgba(138,92,255,0.08) 0%, transparent 50%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      min-height: 100vh;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 22px 16px;
+      border-right: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(7,10,18,0.92), rgba(5,8,15,0.86));
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.18), transparent 40%),
+        linear-gradient(135deg, var(--purple), var(--violet));
+      box-shadow: 0 0 22px rgba(53,217,255,0.18), 0 0 28px rgba(138,92,255,0.12);
+      color: #04101a; font-weight: 800; font-size: 17px;
+      font-family: 'Cinzel', serif;
+    }
+
+    .brand-text {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .brand-text p {
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .nav-label {
+      font-size: 10px; color: var(--muted);
+      letter-spacing: 0.18em; text-transform: uppercase; padding: 0 8px; margin-bottom: 8px;
+    }
+
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+
+    .nav a {
+      display: block;
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      border: 1px solid transparent;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .nav a:hover { color: var(--text); background: rgba(53,217,255,0.05); }
+    .nav a.active {
+      color: var(--text);
+      background: linear-gradient(180deg, rgba(13,19,36,0.95), rgba(9,13,24,0.95));
+      border-color: rgba(53,217,255,0.18);
+    }
+    .nav a:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+
+    .side-card {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(10,14,24,0.95), rgba(7,10,18,0.95));
+    }
+    .side-card .label { font-size: 10px; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 8px; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .topbar h1 {
+      font-family: 'Cinzel', serif;
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    .sync-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(10,15,28,0.98), rgba(7,10,18,0.98));
+      border: 1px solid rgba(53,217,255,0.14);
+      color: var(--muted);
+      font-size: 11.5px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sync-chip::before {
+      content: '';
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: sync-pulse 2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .sync-chip.sync-error::before {
+      background: var(--red-light);
+      box-shadow: 0 0 8px var(--red-light);
+      animation: none;
+    }
+
+    @keyframes sync-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sync-chip::before { animation: none; }
+    }
+
+    main {
+      padding: 24px 28px 50px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+    }
+
+    /* Labels de section */
+    .section-label {
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-label::before,
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--border));
+    }
+
+    .section-label::after {
+      background: linear-gradient(to left, transparent, var(--border));
+    }
+
+    /* Carte de base */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 26px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      background:
+        radial-gradient(380px 180px at 10% 0%, rgba(53,217,255,0.05), transparent 55%),
+        radial-gradient(360px 200px at 100% 0%, rgba(138,92,255,0.06), transparent 50%);
+      pointer-events: none;
+    }
+
+    /* Sélecteur de jeu */
+    .game-grid {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .game-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 20px;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      transition: all 0.2s;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+      min-width: 160px;
+    }
+
+    .game-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9px;
+      opacity: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(53,217,255,0.25), transparent 70%);
+      transition: opacity 0.2s;
+    }
+
+    .game-btn:hover { border-color: var(--purple); color: var(--text); }
+    .game-btn:hover::after { opacity: 1; }
+
+    .game-btn.active {
+      border-color: var(--purple-light);
+      color: var(--text);
+      box-shadow: 0 0 16px rgba(53,217,255,0.2), inset 0 0 12px rgba(53,217,255,0.06);
+    }
+
+    .game-btn.active::after { opacity: 1; }
+    .game-btn .game-type { font-size: 12px; color: var(--dim); margin-top: 4px; }
+
+    /* Vue d'ensemble */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    .hero-game {
+      background: linear-gradient(160deg, rgba(53,217,255,0.10), var(--card) 55%);
+      border: 1px solid rgba(53,217,255,0.3);
+      border-radius: 14px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 96px;
+    }
+
+    .hero-game::after {
+      content: '';
+      position: absolute; top: -40%; right: -20%;
+      width: 60%; height: 160%;
+      background: radial-gradient(ellipse, rgba(138,92,255,0.16), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-live {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--purple-light); margin-bottom: 8px;
+    }
+
+    .hero-live::before {
+      content: ''; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--purple-light); box-shadow: 0 0 6px var(--purple-light);
+    }
+
+    .hero-game-name { font-family: 'Cinzel', serif; font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+    .hero-obj { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
+    .hero-bar { height: 4px; background: var(--dim); border-radius: 2px; overflow: hidden; }
+    .hero-bar-fill {
+      height: 100%;
+      background: linear-gradient(to right, var(--purple), var(--violet));
+      box-shadow: 0 0 8px rgba(53,217,255,0.4);
+      transition: width 0.3s ease;
+    }
+
+    .hero-stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hero-stat-label { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .hero-stat-row { display: flex; align-items: center; gap: 14px; }
+
+    .hero-stat-val {
+      font-family: 'Cinzel', serif;
+      font-size: 2.6rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      flex: 1;
+      text-align: center;
+    }
+
+    .hero-stat.death .hero-stat-val { color: var(--red-light); text-shadow: 0 0 20px rgba(255,93,143,0.3); }
+
+    /* Modules */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
+    }
+
+    /* Étapes + succès Steam côte à côte, chacun gardant sa propre liste */
+    .progress-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    .module-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .module-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(53,217,255,0.04) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .module-card:hover { border-color: var(--dim); }
+
+    /* Compteur */
+    .counter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 4px;
+    }
+
+    .counter-num {
+      font-family: 'Cinzel', serif;
+      font-size: 2rem;
+      font-weight: 500;
+      color: var(--purple);
+      min-width: 80px;
+      text-align: center;
+      text-shadow: 0 0 14px rgba(53,217,255,0.35);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .counter-num small { font-size: 0.75rem; color: var(--muted); font-weight: 300; font-family: 'Inter', sans-serif; }
+
+    .bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 14px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(to right, var(--purple), var(--violet));
+      border-radius: 1px;
+      transition: width 0.3s ease;
+      box-shadow: 0 0 6px rgba(53,217,255,0.4);
+    }
+
+    /* Étapes RE7 */
+    .step-header {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 20px 22px;
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .step-header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(53,217,255,0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .step-header.is-boss {
+      border-color: rgba(255,93,143,0.5);
+      background: rgba(255,93,143,0.04);
+    }
+
+    .step-header.is-boss::before {
+      background: linear-gradient(135deg, rgba(255,93,143,0.08) 0%, transparent 60%);
+    }
+
+    .step-header.is-ending {
+      border-color: rgba(112,240,199,0.5);
+      background: rgba(112,240,199,0.04);
+    }
+
+    .step-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-family: 'Cinzel', serif;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .tag-story  { background: rgba(53,217,255,0.15); color: var(--purple-light); border: 1px solid rgba(53,217,255,0.25); }
+    .tag-boss   { background: rgba(255,93,143,0.15); color: var(--red-light); border: 1px solid rgba(255,93,143,0.3); }
+    .tag-ending { background: rgba(112,240,199,0.15); color: var(--green); border: 1px solid rgba(112,240,199,0.3); }
+
+    .step-title {
+      font-family: 'Cinzel', serif;
+      font-size: 17px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .step-desc { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+
+    .step-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-info {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .step-list::-webkit-scrollbar { width: 3px; }
+    .step-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--muted);
+      transition: all 0.15s;
+      border: 1px solid transparent;
+    }
+
+    .step-row:hover { background: rgba(53,217,255,0.08); color: var(--text); border-color: var(--border); }
+    .step-row.done { opacity: 0.3; }
+    .step-row.active { background: rgba(53,217,255,0.1); color: var(--text); border-color: var(--border); }
+    .step-row.is-boss { color: #a3607c; }
+    .step-row.is-boss:hover { background: rgba(255,93,143,0.08); color: var(--red-light); }
+    .step-row.is-boss.active { background: rgba(255,93,143,0.08); color: var(--red-light); border-color: rgba(255,93,143,0.2); }
+
+    .step-ico { font-size: 14px; flex-shrink: 0; width: 20px; text-align: center; }
+
+    /* Succès Dragon Quest */
+    .achiev-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .achiev-list::-webkit-scrollbar { width: 3px; }
+    .achiev-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .achiev-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      transition: all 0.15s;
+      border: 1px solid transparent;
+    }
+
+    .achiev-row:hover { background: rgba(53,217,255,0.06); color: var(--text); border-color: var(--border); }
+
+    .achiev-row.done {
+      color: #4d9e82;
+      text-decoration: line-through;
+      opacity: 0.5;
+    }
+
+    .achiev-row.done:hover { opacity: 0.7; }
+
+    .achiev-check {
+      width: 16px; height: 16px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .achiev-row.done .achiev-check {
+      background: rgba(112,240,199,0.2);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .achiev-desc { font-size: 11px; color: var(--dim); margin-left: auto; text-align: right; max-width: 200px; }
+
+    /* Objectif */
+    .obj-row { display: flex; gap: 10px; align-items: center; }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 11px 14px;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(53,217,255,0.12);
+    }
+
+    /* Boutons */
+    .btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 10px 18px;
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(53,217,255,0.3), transparent 70%);
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover { border-color: var(--purple); color: var(--text); box-shadow: 0 0 12px rgba(53,217,255,0.15); }
+    .btn:hover::after { opacity: 1; }
+    .btn:disabled { opacity: 0.25; pointer-events: none; }
+
+    .btn-icon {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--muted);
+      width: 42px; height: 42px;
+      font-size: 22px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-icon::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      border-radius: 8px;
+      transition: opacity 0.2s;
+    }
+
+    .btn-icon.plus::after  { background: radial-gradient(ellipse at 50% 50%, rgba(112,240,199,0.35), transparent 70%); }
+    .btn-icon.minus::after { background: radial-gradient(ellipse at 50% 50%, rgba(255,93,143,0.3), transparent 70%); }
+    .btn-icon.death-plus::after  { background: radial-gradient(ellipse at 50% 50%, rgba(255,93,143,0.35), transparent 70%); }
+    .btn-icon.death-minus::after { background: radial-gradient(ellipse at 50% 50%, rgba(90,105,140,0.2), transparent 70%); }
+
+    .btn-icon.plus:hover  { border-color: var(--green); color: var(--green); box-shadow: 0 0 12px rgba(112,240,199,0.2); }
+    .btn-icon.plus:hover::after  { opacity: 1; }
+    .btn-icon.minus:hover { border-color: var(--red); color: var(--red-light); box-shadow: 0 0 12px rgba(255,93,143,0.2); }
+    .btn-icon.minus:hover::after { opacity: 1; }
+    .btn-icon.death-plus:hover  { border-color: var(--red); color: var(--red-light); box-shadow: 0 0 14px rgba(255,93,143,0.25); }
+    .btn-icon.death-plus:hover::after  { opacity: 1; }
+    .btn-icon.death-minus:hover { border-color: var(--dim); color: var(--muted); }
+    .btn-icon.death-minus:hover::after { opacity: 1; }
+
+    /* Module label */
+    .mod-label {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px; right: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div>
+        <div class="brand-text">Andarriell</div>
+        <p>Stream Dashboard</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-label">Navigation</div>
+      <nav class="nav">
+        <a href="#vue-ensemble" class="active">Vue d'ensemble</a>
+        <a href="#objectifs">Objectifs</a>
+        <a href="#progression">Progression</a>
+        <a href="#carriere">Carrière</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href="#legacy">Legacy</a>
+        <a href="#steam-import">Import Steam</a>
+      </nav>
+    </div>
+
+  </aside>
+
+  <main>
+
+    <header class="topbar">
+      <h1>⚡ Andarriell</h1>
+      <div class="sync-chip" id="sync-badge">Synchronisation…</div>
+    </header>
+
+    <!-- Jeu en cours -->
+    <div id="vue-ensemble">
+      <div class="section-label">Jeu en cours</div>
+      <div class="card">
+        <div class="game-grid" id="game-grid"></div>
+      </div>
+    </div>
+
+    <!-- Vue d'ensemble -->
+    <div>
+      <div class="section-label">📊 Vue d'ensemble</div>
+      <div class="hero">
+        <div class="hero-game" id="hero-game"></div>
+        <div class="hero-stat death">
+          <div class="hero-stat-label">💀 Morts</div>
+          <div class="hero-stat-row">
+            <button class="btn-icon death-minus" onclick="updateDeath('decrement')" title="−1">−</button>
+            <div class="hero-stat-val" id="death-count">0</div>
+            <button class="btn-icon death-plus" onclick="updateDeath('increment')" title="+1">+</button>
+          </div>
+          <button class="btn" onclick="updateDeath('reset')" style="margin-top:12px;width:100%">reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modules dynamiques -->
+    <div id="modules-section" style="display:none; flex-direction:column; gap:14px;">
+
+      <div id="objectifs">
+        <div class="section-label">🎯 Objectifs</div>
+        <div class="card" id="objectifs-card"></div>
+      </div>
+
+      <div id="progression">
+        <div class="section-label" id="modules-label" style="display:none">Progression</div>
+        <div id="modules-grid" class="modules-grid"></div>
+      </div>
+
+    </div>
+
+    <div id="no-game" style="display:none; color:var(--muted); padding:12px 0; font-size:13px;">
+      Aucun jeu reconnu. Ajoute-le dans <code>data/game_mapping.json</code>.
+    </div>
+
+    <!-- Carrière -->
+    <div id="carriere">
+      <div class="section-label">🏆 Carrière</div>
+      <div class="card" id="career-card">
+        <div class="modules-grid" id="career-grid"></div>
+      </div>
+    </div>
+
+    <!-- Roadmap -->
+    <div id="roadmap">
+      <div class="section-label">🗺️ Roadmap</div>
+      <div class="card">
+        <div id="roadmap-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="roadmap-new-name" placeholder="Nom du jeu…" style="flex:1;min-width:160px">
+          <input type="text" id="roadmap-new-type" placeholder="Type (100%, Histoire…)" style="width:160px">
+          <button class="btn" onclick="addRoadmapGame()">+ Ajouter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legacy -->
+    <div id="legacy">
+      <div class="section-label">📜 Legacy — Historique des runs</div>
+      <div class="card">
+        <div id="legacy-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+
+        <!-- Formulaire Run terminé -->
+        <div style="border-top:1px solid var(--border);padding-top:16px;">
+          <div class="mod-label" style="margin-bottom:12px">🏁 Enregistrer un run terminé</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+            <input type="text" id="finish-game" placeholder="Nom du jeu…">
+            <input type="text" id="finish-type" placeholder="Type (100%, Histoire…)">
+            <input type="text" id="finish-started" placeholder="Début (ex: 01/07/2026)">
+            <input type="number" id="finish-sessions" placeholder="Nombre de sessions" min="1">
+            <input type="number" id="finish-deaths" placeholder="Morts (auto si jeu actif)" min="0">
+          </div>
+          <button class="btn" onclick="finishRun()" style="width:100%">🏆 Enregistrer le run</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Import Steam -->
+    <div id="steam-import">
+      <div class="section-label">🎮 Import Steam</div>
+      <div class="card">
+        <div class="obj-row">
+          <button class="btn" onclick="loadSteamLibrary()">Charger ma bibliothèque</button>
+          <span id="steam-count" style="color:var(--muted);font-size:12px"></span>
+          <button class="btn" id="steam-import-btn" onclick="importSelectedSteamGames()" style="margin-left:auto;display:none">Importer la sélection</button>
+        </div>
+        <div id="steam-list" style="display:flex;flex-direction:column;gap:8px;margin-top:14px;"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Échappe le HTML avant injection via innerHTML : plusieurs champs (nom de
+// boss, projet en cours, entrées de roadmap, !finishrun) sont du texte libre
+// saisi depuis le dashboard ou le chat et réinjecté tel quel dans la page.
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
+}
+
+let games = {}, currentFile = null, currentData = null;
+
+async function init() {
+  await loadGames();
+  await loadDeath();
+  await loadCareer();
+  await loadLegacy();
+  await loadRoadmap();
+  startAutoRefresh();
+}
+
+async function loadGames() {
+  const res = await fetch('/api/games');
+  games = await res.json();
+  const grid = document.getElementById('game-grid');
+  grid.innerHTML = '';
+  if (!Object.keys(games).length) {
+    grid.innerHTML = '<span style="color:var(--muted)">Aucun jeu configuré.</span>';
+    return;
+  }
+  for (const [file, info] of Object.entries(games)) {
+    const b = document.createElement('button');
+    b.className = 'game-btn';
+    b.dataset.file = file;
+    b.innerHTML = `${escapeHtml(info.name)}<div class="game-type">${escapeHtml(info.data.type || '')}</div>`;
+    b.onclick = () => selectGame(file);
+    grid.appendChild(b);
+  }
+  selectGame(Object.keys(games)[0]);
+}
+
+async function loadDeath() {
+  const r = await fetch('/api/death/value');
+  document.getElementById('death-count').textContent = (await r.json()).count;
+}
+
+async function selectGame(file) {
+  currentFile = file;
+  document.querySelectorAll('.game-btn').forEach(b => b.classList.toggle('active', b.dataset.file === file));
+  const r = await fetch(`/api/game/${file}`);
+  currentData = await r.json();
+  document.getElementById('modules-section').style.display = 'flex';
+  document.getElementById('no-game').style.display = 'none';
+  renderObjectifs();
+  renderModules();
+}
+
+function renderModules() {
+  const grid = document.getElementById('modules-grid');
+  const label = document.getElementById('modules-label');
+  grid.innerHTML = '';
+  const m = currentData.modules || {};
+  let hasModules = false;
+
+  if (m.collectibles) {
+    for (const [key, c] of Object.entries(currentData.collectibles || {})) {
+      grid.appendChild(makeCounter(`${c.icon || ''} ${escapeHtml(c.label || key)}`, `collectibles.${key}.current`, c));
+      if ('current_name' in c) grid.appendChild(makeNameEditor(key, c));
+    }
+    hasModules = true;
+  }
+  // Étapes et succès Steam côte à côte quand les deux existent (chacun garde
+  // sa propre liste, pas de fusion) ; un seul des deux prend alors toute la
+  // largeur automatiquement. L'éditeur d'étapes est toujours présent (même
+  // vide) pour pouvoir construire une progression à la main sur n'importe
+  // quelle fiche, y compris les imports Steam qui n'en ont pas par défaut.
+  const row = document.createElement('div');
+  row.className = 'progress-row';
+  row.appendChild(makeStepModule());
+  if (m.checklist) {
+    for (const [key, cl] of Object.entries(currentData.checklist || {})) {
+      row.appendChild(makeChecklistModule(key, cl));
+    }
+  }
+  // Fiche liée à un jeu Steam (import, ou appid ajouté à la main) dont les
+  // succès n'ont pas encore été chargés — bouton pour aller les chercher.
+  if (currentData.steam_appid && !currentData.checklist?.steam) {
+    row.appendChild(makeSteamEmptySlot());
+  }
+  grid.appendChild(row);
+  hasModules = true;
+  label.style.display = hasModules ? 'flex' : 'none';
+}
+
+// Rend une liste d'items {name, desc, done} dans un conteneur donné.
+// onRemove est optionnel : les succès Steam se cochent mais ne se
+// suppriment pas (liste fixe importée), contrairement aux objectifs
+// (définis librement par le streamer) qui peuvent être retirés.
+function renderChecklistItems(container, items, { onToggle, onRemove }) {
+  container.innerHTML = '';
+  items.forEach((it, i) => {
+    const row = document.createElement('div');
+    row.className = 'achiev-row' + (it.done ? ' done' : '');
+    row.innerHTML = `
+      <div class="achiev-check">${it.done ? '✓' : ''}</div>
+      <span>${escapeHtml(it.name)}</span>
+      ${it.desc ? `<span class="achiev-desc">${escapeHtml(it.desc)}</span>` : ''}`;
+    row.querySelector('.achiev-check').onclick = () => onToggle(i);
+    if (onRemove) {
+      const rm = document.createElement('button');
+      rm.className = 'btn';
+      rm.style.cssText = 'padding:3px 9px;font-size:11px;margin-left:8px';
+      rm.textContent = '✕';
+      rm.onclick = () => onRemove(i);
+      row.appendChild(rm);
+    }
+    container.appendChild(row);
+  });
+}
+
+function makeChecklistModule(key, data) {
+  const items = data.items || [];
+  const done = items.filter(i => i.done).length;
+  const total = items.length;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  const d = document.createElement('div');
+  d.className = 'module-card';
+  d.id = `checklist-${key}`;
+  // Le bouton d'actualisation n'a de sens que pour la checklist réellement
+  // liée à un appid Steam (celle des autres jeux hand-authored comme Dragon
+  // Quest III n'a pas d'appid, donc pas de source à réinterroger).
+  const refreshBtn = (key === 'steam' && currentData.steam_appid)
+    ? `<button class="btn" style="padding:3px 8px;font-size:10px;margin-left:8px" onclick="refreshSteamAchievements()" title="Actualiser depuis Steam">🔄</button>`
+    : '';
+  d.innerHTML = `
+    <div class="mod-label">${data.icon || ''} ${escapeHtml(data.label || key)} — ${done} / ${total} (${pct}%)${refreshBtn}</div>
+    <div class="bar" style="margin-bottom:14px"><div class="bar-fill" style="width:${pct}%"></div></div>
+    <div class="achiev-list" id="checklist-${key}-list"></div>`;
+
+  renderChecklistItems(d.querySelector(`#checklist-${key}-list`), items, {
+    onToggle: (i) => toggleChecklistItem(key, i),
+  });
+  return d;
+}
+
+function makeSteamEmptySlot() {
+  const d = document.createElement('div');
+  d.className = 'module-card';
+  d.id = 'checklist-steam';
+  d.innerHTML = `
+    <div class="mod-label">🏆 Succès Steam</div>
+    <div style="color:var(--muted);font-size:12.5px;margin-bottom:12px">Pas encore chargés pour ce jeu.</div>
+    <button class="btn" onclick="refreshSteamAchievements()">🔄 Charger depuis Steam</button>`;
+  return d;
+}
+
+async function refreshSteamAchievements() {
+  toast('⏳ Actualisation des succès Steam…');
+  const r = await fetch(`/api/game/${currentFile}/steam-refresh`, {method: 'POST'});
+  const data = await r.json();
+  if (!r.ok) { toast(`❌ ${data.error || 'Erreur'}`); return; }
+  currentData = await (await fetch(`/api/game/${currentFile}`)).json();
+  preserveScroll(renderModules);
+  toast(`🏆 ${data.achievements} succès chargés`);
+}
+
+async function saveChecklist(key) {
+  const r = await fetch(`/api/game/${currentFile}/update`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({field: `checklist.${key}`, value: currentData.checklist[key]})
+  });
+  return (await r.json()).ok;
+}
+
+async function toggleChecklistItem(key, idx) {
+  const item = currentData.checklist[key].items[idx];
+  item.done = !item.done;
+  if (!await saveChecklist(key)) { item.done = !item.done; return; }
+  const old = document.getElementById(`checklist-${key}`);
+  if (old) old.replaceWith(makeChecklistModule(key, currentData.checklist[key]));
+  toast(item.done ? '✅ Succès coché' : '☐ Succès décoché');
+}
+
+// ── Vue d'ensemble (bandeau jeu + objectifs, résumé de la carte objectifs) ──
+
+function objectifsSummary(objectifs) {
+  const items = objectifs || [];
+  const total = items.length;
+  const done = items.filter(o => o.done).length;
+  if (total === 0) return { pct: 0, label: 'Aucun objectif défini' };
+  const pct = Math.round((done / total) * 100);
+  const next = items.find(o => !o.done);
+  const label = next ? `${done}/${total} — prochain : ${next.name}` : `${done}/${total} ✅ tous validés`;
+  return { pct, label };
+}
+
+function renderHeroGame() {
+  const el = document.getElementById('hero-game');
+  if (!el || !currentData) return;
+  const s = objectifsSummary(currentData.objectifs);
+  el.innerHTML = `
+    <div class="hero-live">En cours</div>
+    <div class="hero-game-name">${escapeHtml(currentData.game || '?')}</div>
+    <div class="hero-obj">🎯 ${escapeHtml(s.label)}</div>
+    <div class="hero-bar"><div class="hero-bar-fill" style="width:${s.pct}%"></div></div>`;
+}
+
+// ── Objectifs (sous-étapes cochables, toujours visibles) ────────────────────
+
+function renderObjectifs() {
+  renderHeroGame();
+  const card = document.getElementById('objectifs-card');
+  if (!card) return;
+  const items = currentData.objectifs || [];
+  const done = items.filter(o => o.done).length;
+  card.innerHTML = `
+    <div class="mod-label">🎯 Objectifs — ${done} / ${items.length}</div>
+    <div class="achiev-list" id="objectifs-list"></div>
+    <div class="obj-row" style="margin-top:12px">
+      <input type="text" id="objectif-new-input" placeholder="Nouveau sous-objectif…">
+      <button class="btn" onclick="addObjectif()">+ Ajouter</button>
+    </div>`;
+  renderChecklistItems(document.getElementById('objectifs-list'), items, {
+    onToggle: toggleObjectif,
+    onRemove: removeObjectif,
+  });
+}
+
+async function saveObjectifs() {
+  const r = await fetch(`/api/game/${currentFile}/update`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({field: 'objectifs', value: currentData.objectifs || []})
+  });
+  return (await r.json()).ok;
+}
+
+async function toggleObjectif(idx) {
+  currentData.objectifs[idx].done = !currentData.objectifs[idx].done;
+  if (!await saveObjectifs()) { currentData.objectifs[idx].done = !currentData.objectifs[idx].done; return; }
+  renderObjectifs();
+  toast(currentData.objectifs[idx].done ? '✅ Objectif validé' : '☐ Objectif décoché');
+}
+
+async function addObjectif() {
+  const input = document.getElementById('objectif-new-input');
+  const name = input.value.trim();
+  if (!name) return;
+  currentData.objectifs = currentData.objectifs || [];
+  currentData.objectifs.push({name, desc: '', done: false});
+  if (!await saveObjectifs()) { currentData.objectifs.pop(); return; }
+  renderObjectifs();
+  toast('🎯 Objectif ajouté');
+}
+
+async function removeObjectif(idx) {
+  const removed = currentData.objectifs.splice(idx, 1);
+  if (!await saveObjectifs()) { currentData.objectifs.splice(idx, 0, ...removed); return; }
+  renderObjectifs();
+  toast('🎯 Objectif supprimé');
+}
+
+function makeCounter(label, field, obj) {
+  const cur = obj?.current ?? 0, tot = obj?.total ?? 0;
+  const pct = tot > 0 ? Math.round((cur / tot) * 100) : 0;
+  const id = field.replace('.', '_');
+  const d = document.createElement('div');
+  d.className = 'module-card';
+  d.innerHTML = `
+    <div class="mod-label">${label}</div>
+    <div class="counter-wrap">
+      <button class="btn-icon minus" onclick="adjustField('${field}',-1)">−</button>
+      <div class="counter-num" id="val-${id}">${cur} <small>/ ${tot}</small></div>
+      <button class="btn-icon plus" onclick="adjustField('${field}',+1)">+</button>
+    </div>
+    <div class="bar"><div class="bar-fill" id="bar-${id}" style="width:${pct}%"></div></div>`;
+  return d;
+}
+
+function makeNameEditor(key, collectible) {
+  const d = document.createElement('div');
+  d.className = 'module-card';
+  const inputId = `name-editor-${key}`;
+  d.innerHTML = `
+    <div class="mod-label">${collectible.icon || ''} Prochain(e) ${escapeHtml(collectible.label || key)}</div>
+    <input type="text" id="${inputId}" value="${escapeHtml(collectible.current_name || '')}" placeholder="Nom…" style="margin-bottom:10px">
+    <button class="btn" onclick="saveNameEditor('${key}')">sauver</button>`;
+  return d;
+}
+
+// Formulaire d'ajout d'étape, identique quel que soit le jeu (liste vide ou
+// déjà remplie) — permet de construire une progression à la main, y compris
+// sur les fiches importées de Steam qui n'en ont pas par défaut.
+function stepFormHtml() {
+  return `
+    <div class="obj-row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+      <input type="text" id="step-new-name" placeholder="Nom de l'étape…" style="flex:2;min-width:140px">
+      <select id="step-new-type" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:0 10px;font-size:13px;height:42px">
+        <option value="story">Histoire</option>
+        <option value="boss">Boss</option>
+        <option value="ending">Fin</option>
+      </select>
+      <input type="text" id="step-new-desc" placeholder="Description (optionnel)…" style="flex:3;min-width:160px">
+      <button class="btn" onclick="addStep()">+ Ajouter</button>
+    </div>`;
+}
+
+function makeStepModule() {
+  const steps = currentData.steps || [];
+  const idx = currentData.current_step ?? 0;
+  const total = steps.length;
+
+  const d = document.createElement('div');
+  d.className = 'module-card';
+  d.id = 'step-module';
+
+  if (total === 0) {
+    d.innerHTML = `
+      <div class="mod-label">📖 Progression — ${escapeHtml(currentData.game || '')}</div>
+      <div style="color:var(--muted);font-size:12.5px">Aucune étape pour l'instant — ajoute la première ci-dessous.</div>
+      ${stepFormHtml()}`;
+    return d;
+  }
+
+  const step = steps[idx] || null;
+  const type = step?.type || 'story';
+  const pct = total > 0 ? Math.round((idx / total) * 100) : 0;
+
+  const tagClass = type === 'boss' ? 'tag-boss' : type === 'ending' ? 'tag-ending' : 'tag-story';
+  const tagEmoji = type === 'boss' ? '👹' : type === 'ending' ? '🏁' : '📍';
+  const tagLabel = type === 'boss' ? 'Boss' : type === 'ending' ? 'Fin' : 'Zone';
+  const headerClass = type === 'boss' ? 'is-boss' : type === 'ending' ? 'is-ending' : '';
+
+  let html = `
+    <div class="mod-label">📖 Progression — ${escapeHtml(currentData.game || '')}</div>
+    <div class="step-header ${headerClass}">
+      <div class="step-tag ${tagClass}">${tagEmoji} ${tagLabel}</div>
+      <div class="step-title">${escapeHtml(step?.name || '—')}</div>
+      <div class="step-desc">${escapeHtml(step?.description || '')}</div>
+      <div class="step-nav">
+        <button class="btn" onclick="navigateStep(-1)" ${idx === 0 ? 'disabled' : ''}>← Précédente</button>
+        <button class="btn" onclick="navigateStep(+1)" ${idx >= total - 1 ? 'disabled' : ''}>Suivante →</button>
+        <span class="step-info">${idx + 1} / ${total} — ${pct}%</span>
+      </div>
+      <div class="bar" style="margin-top:12px">
+        <div class="bar-fill" style="width:${pct}%"></div>
+      </div>
+    </div>
+    <div class="step-list">`;
+
+  steps.forEach((s, i) => {
+    const ico = s.type === 'boss' ? '👹' : s.type === 'ending' ? '🏁' : '🔸';
+    const cls = i < idx ? 'done' : i === idx ? 'active' : '';
+    const bCls = s.type === 'boss' ? 'is-boss' : '';
+    html += `<div class="step-row ${cls} ${bCls}" onclick="setStep(${i})">
+      <span class="step-ico">${ico}</span><span style="flex:1">${escapeHtml(s.name)}</span>
+      <button class="btn" style="padding:3px 9px;font-size:11px" onclick="event.stopPropagation();removeStep(${i})">✕</button>
+    </div>`;
+  });
+
+  html += '</div>';
+  html += stepFormHtml();
+  d.innerHTML = html;
+  return d;
+}
+
+async function saveSteps() {
+  const r = await fetch(`/api/game/${currentFile}/update`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({field: 'steps', value: currentData.steps})
+  });
+  return (await r.json()).ok;
+}
+
+async function addStep() {
+  const name = document.getElementById('step-new-name').value.trim();
+  const type = document.getElementById('step-new-type').value;
+  const desc = document.getElementById('step-new-desc').value.trim();
+  if (!name) return;
+
+  const step = {id: (currentData.steps?.length || 0) + 1, name, type, description: desc};
+  if (type === 'boss') step.boss = name;
+
+  currentData.steps = currentData.steps || [];
+  currentData.steps.push(step);
+  if (!await saveSteps()) { currentData.steps.pop(); return; }
+
+  // Une fiche importée (Steam...) n'a pas modules.steps activé par défaut :
+  // on l'active dès la première étape ajoutée à la main, sinon !step
+  // resterait muet côté chat même si la liste existe désormais.
+  if (!currentData.modules.steps) {
+    currentData.modules.steps = true;
+    await fetch(`/api/game/${currentFile}/update`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({field: 'modules.steps', value: true})
+    });
+  }
+
+  document.getElementById('step-module')?.replaceWith(makeStepModule());
+  toast('📖 Étape ajoutée');
+}
+
+async function removeStep(idx) {
+  const removed = currentData.steps.splice(idx, 1);
+  if (!await saveSteps()) { currentData.steps.splice(idx, 0, ...removed); return; }
+  if ((currentData.current_step ?? 0) >= currentData.steps.length) {
+    await updateField('current_step', Math.max(0, currentData.steps.length - 1));
+  }
+  document.getElementById('step-module')?.replaceWith(makeStepModule());
+  toast('📖 Étape supprimée');
+}
+
+async function adjustField(field, delta) {
+  const parts = field.split('.');
+  let obj = currentData;
+  for (const p of parts.slice(0,-1)) obj = obj[p];
+  await updateField(field, (obj[parts[parts.length-1]] ?? 0) + delta);
+}
+
+async function updateField(field, value) {
+  const r = await fetch(`/api/game/${currentFile}/update`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({field, value})
+  });
+  const data = await r.json();
+  if (!data.ok) return;
+  const parts = field.split('.');
+  let obj = currentData;
+  for (const p of parts.slice(0,-1)) obj = obj[p];
+  obj[parts[parts.length-1]] = data.value;
+  refreshCounter(field, data.value);
+  toast('✨ Sauvegardé');
+}
+
+function refreshCounter(field, value) {
+  const id = field.replace('.','_');
+  const el = document.getElementById(`val-${id}`);
+  const bar = document.getElementById(`bar-${id}`);
+  if (!el) return;
+  const parts = field.split('.');
+  let obj = currentData;
+  for (const p of parts.slice(0,-1)) obj = obj[p];
+  const tot = obj.total ?? 0;
+  const pct = tot > 0 ? Math.round((value / tot) * 100) : 0;
+  el.innerHTML = `${value} <small>/ ${tot}</small>`;
+  if (bar) bar.style.width = `${pct}%`;
+}
+
+async function navigateStep(delta) {
+  const steps = currentData.steps || [];
+  const newIdx = Math.max(0, Math.min((currentData.current_step ?? 0) + delta, steps.length - 1));
+  await setStep(newIdx);
+}
+
+async function setStep(idx) {
+  await updateField('current_step', idx);
+  const old = document.getElementById('step-module');
+  if (old) old.replaceWith(makeStepModule());
+}
+
+async function saveNameEditor(key) {
+  const val = document.getElementById(`name-editor-${key}`)?.value.trim();
+  if (!val) return;
+  const r = await fetch(`/api/game/${currentFile}/update`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({field: `collectibles.${key}.current_name`, value: val})
+  });
+  const data = await r.json();
+  if (data.ok) { currentData.collectibles[key].current_name = val; toast('✏️ Nom sauvegardé'); }
+}
+
+async function updateDeath(action) {
+  const r = await fetch('/api/death', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({action})
+  });
+  const data = await r.json();
+  document.getElementById('death-count').textContent = data.count;
+  toast(action === 'reset' ? '💀 Reset' : '💀 Mis à jour');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+// ── Carrière ──────────────────────────────────────────────────────────────────
+
+let careerData = {};
+
+async function loadCareer() {
+  const r = await fetch('/api/career');
+  careerData = await r.json();
+  renderCareer();
+}
+
+function renderCareer() {
+  const grid = document.getElementById('career-grid');
+  if (!grid) return;
+
+  const fields = [
+    { key: 'games_finished', label: '🎮 Jeux terminés',   type: 'int' },
+    { key: 'games_100',      label: '💯 Complétés 100%',  type: 'int' },
+    { key: 'bosses_defeated',label: '👹 Boss vaincus',    type: 'int' },
+    { key: 'total_deaths',   label: '💀 Morts totales',   type: 'int' },
+    { key: 'stream_hours',   label: '⏱️ Heures de stream', type: 'int' },
+  ];
+
+  grid.innerHTML = fields.map(f => `
+    <div class="module-card">
+      <div class="mod-label">${f.label}</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:4px;">
+        <button class="btn-icon minus" onclick="adjustCareer('${f.key}',-1)">−</button>
+        <div class="counter-num" id="career-${f.key}">${careerData[f.key] ?? 0}</div>
+        <button class="btn-icon plus" onclick="adjustCareer('${f.key}',+1)">+</button>
+      </div>
+    </div>`).join('');
+
+  // Champ texte pour projet actuel
+  grid.innerHTML += `
+    <div class="module-card" style="grid-column:1/-1">
+      <div class="mod-label">🔥 Projet actuel</div>
+      <div class="obj-row" style="margin-top:4px;">
+        <input type="text" id="career-project" value="${escapeHtml(careerData.current_project || '')}" placeholder="Projet en cours…">
+        <button class="btn" onclick="saveCareerProject()">sauver</button>
+      </div>
+    </div>`;
+}
+
+async function adjustCareer(field, delta) {
+  const newVal = Math.max(0, (careerData[field] ?? 0) + delta);
+  const r = await fetch('/api/career/update', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({field, value: newVal})
+  });
+  const data = await r.json();
+  if (data.ok) {
+    careerData[field] = newVal;
+    const el = document.getElementById(`career-${field}`);
+    if (el) el.textContent = newVal;
+    toast('✨ Carrière mise à jour');
+  }
+}
+
+async function saveCareerProject() {
+  const val = document.getElementById('career-project')?.value.trim();
+  if (!val) return;
+  const r = await fetch('/api/career/update', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({field: 'current_project', value: val})
+  });
+  const data = await r.json();
+  if (data.ok) { careerData.current_project = val; toast('🔥 Projet sauvegardé'); }
+}
+
+// ── Roadmap ───────────────────────────────────────────────────────────────────
+
+let roadmapData = {games: []};
+
+const STATUS_EMOJI = { termine: '✅', en_cours: '🎮', prevu: '⬜' };
+const STATUS_CYCLE = ['prevu', 'en_cours', 'termine'];
+
+async function loadRoadmap() {
+  const r = await fetch('/api/roadmap');
+  roadmapData = await r.json();
+  renderRoadmap();
+}
+
+function renderRoadmap() {
+  const list = document.getElementById('roadmap-list');
+  if (!list) return;
+  list.innerHTML = '';
+  (roadmapData.games || []).forEach((g, i) => {
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);';
+    div.innerHTML = `
+      <span style="font-size:16px;cursor:pointer" onclick="cycleStatus(${i})" title="Changer le statut">${STATUS_EMOJI[g.status] || '⬜'}</span>
+      <span style="flex:1;font-size:13px">${escapeHtml(g.name)}</span>
+      <span style="font-size:11px;color:var(--muted)">${escapeHtml(g.type || '')}</span>
+      <button class="btn" style="padding:4px 10px;font-size:11px" onclick="removeRoadmapGame(${i})">✕</button>`;
+    list.appendChild(div);
+  });
+}
+
+async function cycleStatus(idx) {
+  const current = roadmapData.games[idx].status || 'prevu';
+  const next = STATUS_CYCLE[(STATUS_CYCLE.indexOf(current) + 1) % STATUS_CYCLE.length];
+  roadmapData.games[idx].status = next;
+  await saveRoadmap();
+  renderRoadmap();
+}
+
+async function addRoadmapGame() {
+  const name = document.getElementById('roadmap-new-name').value.trim();
+  const type = document.getElementById('roadmap-new-type').value.trim();
+  if (!name) return;
+  roadmapData.games.push({name, type: type || '', status: 'prevu'});
+  await saveRoadmap();
+  document.getElementById('roadmap-new-name').value = '';
+  document.getElementById('roadmap-new-type').value = '';
+  renderRoadmap();
+  toast('🗺️ Jeu ajouté à la roadmap');
+}
+
+async function removeRoadmapGame(idx) {
+  roadmapData.games.splice(idx, 1);
+  await saveRoadmap();
+  renderRoadmap();
+  toast('🗺️ Jeu retiré');
+}
+
+async function saveRoadmap() {
+  await fetch('/api/roadmap/update', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(roadmapData)
+  });
+}
+
+// ── Legacy ────────────────────────────────────────────────────────────────────
+
+let legacyData = {runs: []};
+
+async function loadLegacy() {
+  const r = await fetch('/api/legacy');
+  legacyData = await r.json();
+  renderLegacy();
+}
+
+function renderLegacy() {
+  const list = document.getElementById('legacy-list');
+  if (!list) return;
+  const runs = [...(legacyData.runs || [])].reverse();
+  if (!runs.length) {
+    list.innerHTML = '<span style="color:var(--muted);font-size:13px">Aucun run enregistré pour l\'instant.</span>';
+    return;
+  }
+  list.innerHTML = runs.map(r => `
+    <div style="padding:12px 14px;border-radius:9px;background:var(--surface);border:1px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+        <span style="font-size:14px">🏆</span>
+        <span style="font-size:14px;font-family:'Cinzel',serif;font-weight:500">${escapeHtml(r.game)}</span>
+        <span style="font-size:11px;color:var(--purple-light);margin-left:4px">${escapeHtml(r.completion)}</span>
+        <span style="font-size:11px;color:var(--muted);margin-left:auto">Terminé le ${escapeHtml(r.finished)}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">
+        💀 ${r.deaths} morts &nbsp;|&nbsp; 🎮 ${r.sessions} sessions &nbsp;|&nbsp; 📅 Début : ${escapeHtml(r.started)}
+      </div>
+    </div>`).join('');
+}
+
+async function finishRun() {
+  const game    = document.getElementById('finish-game').value.trim();
+  const type    = document.getElementById('finish-type').value.trim();
+  const started = document.getElementById('finish-started').value.trim();
+  const sessions= parseInt(document.getElementById('finish-sessions').value) || 0;
+  const deaths  = parseInt(document.getElementById('finish-deaths').value) || 0;
+
+  if (!game || !type || !started || !sessions) {
+    toast('❌ Remplis tous les champs');
+    return;
+  }
+
+  const r = await fetch('/api/legacy/add', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({game, completion: type, deaths, sessions, started})
+  });
+  const data = await r.json();
+  if (!data.ok) { toast('❌ Erreur'); return; }
+
+  legacyData.runs.push(data.run);
+  renderLegacy();
+
+  // Refresh carrière
+  await loadCareer();
+
+  // Vider les champs
+  ['finish-game','finish-type','finish-started','finish-sessions','finish-deaths']
+    .forEach(id => { document.getElementById(id).value = ''; });
+
+  toast('🏆 Run enregistré dans le legacy !');
+}
+
+// ── Import Steam ──────────────────────────────────────────────────────────────
+
+let steamLibrary = [];
+
+async function loadSteamLibrary() {
+  const list = document.getElementById('steam-list');
+  list.innerHTML = '<span style="color:var(--muted);font-size:12px">Chargement…</span>';
+  const r = await fetch('/api/steam/library');
+  const data = await r.json();
+  if (!r.ok) {
+    list.innerHTML = `<span style="color:var(--red-light);font-size:12px">❌ ${escapeHtml(data.error || 'Erreur')}</span>`;
+    return;
+  }
+  steamLibrary = data;
+  renderSteamLibrary();
+}
+
+function renderSteamLibrary() {
+  const list = document.getElementById('steam-list');
+  list.innerHTML = '';
+  steamLibrary.forEach((g, i) => {
+    const hours = Math.round(g.playtime_forever / 60);
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--border);';
+    div.innerHTML = `
+      <input type="checkbox" id="steam-check-${i}" style="width:16px;height:16px;flex-shrink:0">
+      <span style="flex:1;font-size:13px">${escapeHtml(g.name)}</span>
+      <span style="font-size:11px;color:var(--muted);width:70px;text-align:right">${hours} h</span>
+      <input type="text" id="steam-name-${i}" value="${escapeHtml(g.name)}" placeholder="Nom sur Twitch…" style="width:220px">`;
+    list.appendChild(div);
+  });
+  updateSteamImportButton();
+  list.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.onchange = updateSteamImportButton);
+  document.getElementById('steam-count').textContent = `${steamLibrary.length} jeux`;
+}
+
+function updateSteamImportButton() {
+  const n = document.querySelectorAll('#steam-list input[type="checkbox"]:checked').length;
+  const btn = document.getElementById('steam-import-btn');
+  btn.style.display = n > 0 ? 'inline-block' : 'none';
+  btn.textContent = `Importer la sélection (${n})`;
+}
+
+async function importSelectedSteamGames() {
+  const games = [];
+  steamLibrary.forEach((g, i) => {
+    if (document.getElementById(`steam-check-${i}`)?.checked) {
+      const name = document.getElementById(`steam-name-${i}`).value.trim();
+      if (name) games.push({appid: g.appid, name});
+    }
+  });
+  if (!games.length) return;
+
+  toast(`⏳ Import de ${games.length} jeu(x) en cours…`);
+  const r = await fetch('/api/steam/import', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({games})
+  });
+  const data = await r.json();
+  if (!r.ok) { toast(`❌ ${data.error || 'Erreur'}`); return; }
+
+  const ok = data.results.filter(res => res.ok).length;
+  const failed = data.results.filter(res => !res.ok);
+  toast(`🎮 ${ok}/${games.length} fiche(s) importée(s)`);
+  failed.forEach(f => console.warn(`Import Steam échoué pour l'appid ${f.appid} : ${f.error}`));
+
+  await loadGames();
+}
+
+// ── Auto-refresh ──────────────────────────────────────────────────────────────
+// Le dashboard et le bot écrivent tous les deux dans les mêmes fichiers JSON
+// (ex: !addboss, !death depuis le chat). Sans ça, il fallait recharger la page
+// à la main pour voir un changement fait depuis le chat pendant le live.
+const SYNC_INTERVAL_MS = 4000;
+let syncBadgeEl = null;
+let syncing = false;
+
+function isFocused(id) {
+  return document.activeElement?.id === id;
+}
+
+// En pause tant que l'utilisateur édite un champ texte du module ou des
+// objectifs, pour ne pas lui arracher le focus / écraser ce qu'il tape.
+function isEditingGameCard() {
+  const el = document.activeElement;
+  const isFormField = el?.tagName === 'INPUT' || el?.tagName === 'SELECT' || el?.tagName === 'TEXTAREA';
+  return isFormField && (el.closest('#modules-section') || el.closest('#objectifs-card'));
+}
+
+// Préserve le scroll des listes internes (step-list, achiev-list) quand un
+// module est régénéré en entier par renderModules(), pour ne pas ramener
+// l'utilisateur en haut de liste toutes les 4 secondes.
+function preserveScroll(fn) {
+  const selectors = ['.step-list', '.achiev-list'];
+  const tops = selectors.map(sel => document.querySelector(sel)?.scrollTop ?? null);
+  fn();
+  selectors.forEach((sel, i) => {
+    if (tops[i] === null) return;
+    const el = document.querySelector(sel);
+    if (el) el.scrollTop = tops[i];
+  });
+}
+
+async function syncDeath() {
+  const r = await fetch('/api/death/value');
+  if (!r.ok) throw new Error('death');
+  const data = await r.json();
+  const el = document.getElementById('death-count');
+  if (el && el.textContent !== String(data.count)) el.textContent = data.count;
+}
+
+async function syncGame() {
+  if (!currentFile || isEditingGameCard()) return;
+
+  const r = await fetch(`/api/game/${currentFile}`);
+  if (!r.ok) throw new Error('game');
+  const fresh = await r.json();
+  if (JSON.stringify(fresh) === JSON.stringify(currentData)) return;
+
+  currentData = fresh;
+  renderObjectifs();
+  preserveScroll(renderModules);
+}
+
+async function syncCareer() {
+  if (isFocused('career-project')) return;
+  const r = await fetch('/api/career');
+  if (!r.ok) throw new Error('career');
+  const fresh = await r.json();
+  if (JSON.stringify(fresh) === JSON.stringify(careerData)) return;
+  careerData = fresh;
+  renderCareer();
+}
+
+async function syncRoadmap() {
+  const r = await fetch('/api/roadmap');
+  if (!r.ok) throw new Error('roadmap');
+  const fresh = await r.json();
+  if (JSON.stringify(fresh) === JSON.stringify(roadmapData)) return;
+  roadmapData = fresh;
+  renderRoadmap();
+}
+
+async function syncLegacy() {
+  const r = await fetch('/api/legacy');
+  if (!r.ok) throw new Error('legacy');
+  const fresh = await r.json();
+  if (JSON.stringify(fresh) === JSON.stringify(legacyData)) return;
+  legacyData = fresh;
+  renderLegacy();
+}
+
+function setSyncBadge(ok) {
+  if (!syncBadgeEl) return;
+  const time = new Date().toLocaleTimeString('fr-FR');
+  syncBadgeEl.textContent = ok ? `Synchronisé ${time}` : `Sync en erreur (${time})`;
+  syncBadgeEl.classList.toggle('sync-error', !ok);
+}
+
+async function syncTick() {
+  if (syncing || document.hidden) return;
+  syncing = true;
+  try {
+    await Promise.all([syncDeath(), syncGame(), syncCareer(), syncRoadmap(), syncLegacy()]);
+    setSyncBadge(true);
+  } catch (e) {
+    setSyncBadge(false);
+  } finally {
+    syncing = false;
+  }
+}
+
+function startAutoRefresh() {
+  syncBadgeEl = document.getElementById('sync-badge');
+  setInterval(syncTick, SYNC_INTERVAL_MS);
+  // Resynchronise immédiatement au retour sur l'onglet, plutôt que d'attendre
+  // jusqu'à SYNC_INTERVAL_MS après un onglet resté en arrière-plan un moment.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncTick(); });
+}
+
+init();
+</script>
+</body>
+</html>
